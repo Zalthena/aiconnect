@@ -16,7 +16,16 @@ A WordPress plugin that adds the AI Connect chat to a site, as the **AI Connect 
 | `scripts/e2e.sh`, `compose.yaml`, `e2e` | The end to end tests on WordPress and MariaDB in Docker, with the built AI Wallet and with WooCommerce. `e2e/members-only.php` is a must use plugin that stands in for a membership plugin, and `e2e/hidden-prices.php` one that stands in for a plugin that hides prices. |
 
 `aiconnect/assets` and `dist` hold build output and are ignored by Git.
+## Install & Configure (WordPress Admin)
 
+Once you have `aiconnect.zip` (built via the steps below or provided by your developer):
+
+1. **Upload & activate:** In WordPress Admin, go to **Plugins -> Add New Plugin -> Upload Plugin**, choose `aiconnect.zip`, click **Install Now**, and then **Activate**.
+2. **Add your TensorPass Site Key:** Go to **Settings -> AI Connect** and enter your TensorPass site key. This enables 3 free answers per 24 hours for visitors without AI Wallet, turns on TensorPass sign-in, and lists your site in Explore. (Optional: add a Solana or Bitcoin address in **Developer ID** if you are setting up the site for a client.)
+3. **Add the chat to a page:**
+   - **Block Editor (Gutenberg):** Insert the **AI Connect Chat** block on any page or template.
+   - **Classic Editor / Page Builders:** Paste the `[aiconnect_chat]` shortcode where you want the chat to appear.
+4. **Verify your site's content endpoint:** Published posts, pages, and public WooCommerce product prices/stock are automatically served through `/wp-json/aiconnect/v1/mcp` (drafts and member-gated content stay hidden). If your site has high traffic, consider adding a rate-limiting rule at your host or CDN (such as Cloudflare or nginx `limit_req`) on `/wp-json/aiconnect/v1/mcp`.
 ## Build
 
 The build needs Node.js 26 or later and npm, as in the set up section of `CONTRIBUTING.md`. From a fresh checkout, install the workspace first:
