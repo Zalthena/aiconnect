@@ -1,6 +1,6 @@
 # AI Connect for WordPress
 
-A WordPress plugin that adds the AI Connect chat to a site, as the **AI Connect Chat** block and the `[aiconnect_chat]` shortcode, and serves the site's published posts and pages as an MCP server at `/wp-json/aiconnect/v1/mcp`, with the price and stock of each WooCommerce product. The chat answers on each visitor's own AI account through AI Wallet, or, for a visitor without the extension, through an account they sign in to in the chat. The guide for site owners is https://tensorpass.app/docs/quickstart/wordpress.
+A WordPress plugin that adds the AI Connect chat to a site, as the **AI Connect Chat** block and the `[aiconnect_chat]` shortcode, and serves the site's published posts and pages as an MCP server, with the price and stock of each WooCommerce product. The chat answers on each visitor's own AI account through AI Wallet, or, for a visitor without the extension, through an account they sign in to in the chat. The guide for site owners is https://tensorpass.app/docs/quickstart/wordpress.
 
 | Path | Role |
 | --- | --- |
@@ -16,16 +16,39 @@ A WordPress plugin that adds the AI Connect chat to a site, as the **AI Connect 
 | `scripts/e2e.sh`, `compose.yaml`, `e2e` | The end to end tests on WordPress and MariaDB in Docker, with the built AI Wallet and with WooCommerce. `e2e/members-only.php` is a must use plugin that stands in for a membership plugin, and `e2e/hidden-prices.php` one that stands in for a plugin that hides prices. |
 
 `aiconnect/assets` and `dist` hold build output and are ignored by Git.
-## Install & Configure (WordPress Admin)
 
-Once you have `aiconnect.zip` (built via the steps below or provided by your developer):
+## Install the plugin
 
-1. **Upload & activate:** In WordPress Admin, go to **Plugins -> Add New Plugin -> Upload Plugin**, choose `aiconnect.zip`, click **Install Now**, and then **Activate**.
-2. **Add your TensorPass Site Key:** Go to **Settings -> AI Connect** and enter your TensorPass site key. This enables 3 free answers per 24 hours for visitors without AI Wallet, turns on TensorPass sign-in, and lists your site in Explore. (Optional: add a Solana or Bitcoin address in **Developer ID** if you are setting up the site for a client.)
-3. **Add the chat to a page:**
-   - **Block Editor (Gutenberg):** Insert the **AI Connect Chat** block on any page or template.
-   - **Classic Editor / Page Builders:** Paste the `[aiconnect_chat]` shortcode where you want the chat to appear.
-4. **Verify your site's content endpoint:** Published posts, pages, and public WooCommerce product prices/stock are automatically served through `/wp-json/aiconnect/v1/mcp` (drafts and member-gated content stay hidden). If your site has high traffic, consider adding a rate-limiting rule at your host or CDN (such as Cloudflare or nginx `limit_req`) on `/wp-json/aiconnect/v1/mcp`.
+With `aiconnect.zip`, from the build below or from your developer:
+
+1. In WordPress, open **Plugins**, **Add New Plugin**, **Upload Plugin**, choose the zip, then click **Install Now** and **Activate**.
+2. In **Settings**, **AI Connect**, enter the TensorPass site key of the site. It gives a visitor without AI Wallet 3 free answers in 24 hours and the TensorPass sign in, and lists the site in Explore. A developer who sets the site up for a client enters their Solana or Bitcoin address in **Developer ID**.
+3. Add the **AI Connect Chat** block to a page or a template. In the classic editor or a page builder, paste the shortcode `[aiconnect_chat]`.
+
+The chat reads the published posts, pages and WooCommerce products through the plugin's MCP endpoint, with nothing to set up. On a busy site, limit the rate of requests to that endpoint at the host or the CDN.
+
+## Check the MCP endpoint if the chat cannot read your site
+
+Inspect the `<aiconnect-chat>` element on the page and copy its `mcp` URL. With pretty permalinks it usually ends in
+`/wp-json/aiconnect/v1/mcp`. With plain permalinks, the route is in the `rest_route` query parameter.
+
+Opening that URL in a browser sends a GET request. The endpoint returns `405 Method Not Allowed` because it accepts
+POST. To check whether the site lists its tools without signing in to an AI account, replace the example URL below
+with the full URL you copied:
+
+```bash
+curl -i 'https://example.com/index.php?rest_route=/aiconnect/v1/mcp' \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+Look for HTTP 200 with `search_posts` and `get_post` under `result.tools` in the JSON response.
+
+- If you get **HTTP 200 with HTML**, copy the full `mcp` URL and try again. With plain permalinks, omitting
+  `?rest_route=/aiconnect/v1/mcp` from the example URL can return the homepage.
+- If you get **HTTP 404**, check that AI Connect is active under **Plugins** and that the route matches the `mcp` URL.
+
 ## Build
 
 The build needs Node.js 26 or later and npm, as in the set up section of `CONTRIBUTING.md`. From a fresh checkout, install the workspace first:
